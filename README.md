@@ -79,18 +79,17 @@ Linux packages depend on `libsdl2-2.0-0`, `libsdl2-image-2.0-0`, `libgl1` and
 ## Compiler
 A C compiler with C99 support:
 
-- Windows: Visual Studio 2022 (MSVC), which is what CI uses. MinGW-w64 also
-  works through `Makefile.Win32` (see "Alternative makefiles" below).
+- Windows: Visual Studio 2022 (MSVC), or MinGW-w64 through CMake.
 - macOS: Xcode command line tools (clang). The macOS build always uses clang.
 - Linux: clang or GCC. The release builds use clang in Docker.
 - Amiga: bebbo's `m68k-amigaos-gcc` (supplied by the Docker image).
 - Nintendo Switch: devkitPro with devkitA64.
 
 ## Other utilities
-CMake 3.26 or later, except when using `Makefile.old` or `Makefile.Win32`, which
-need only GNU Make. Older distributions ship an older CMake (for example
-Ubuntu 22.04 and Debian 12), so install a newer one from Kitware or pip, or use
-`Makefile.old`. The Linux release packages and the Amiga build also use Docker. The macOS
+CMake 3.25 or later, except when using `Makefile.old`, which needs only GNU Make.
+Older distributions ship an older CMake (for example Ubuntu 22.04 and Debian
+12), so install a newer one from Kitware or pip, or use `Makefile.old`. The
+Linux release packages and the Amiga build also use Docker. The macOS
 build needs MacPorts for the universal libraries, and Xcode is recommended.
 
 # Installation
@@ -270,24 +269,35 @@ Command-line parameters for the executable (these override settings chosen in se
 
 Argument | Effect |
 ---------|--------|
--setup		|	Run setup.|
--res `w` `h` `x` `y` |	Use `x` resolution, simulating `x` 2D screen. Note that while `w` and `h` are integers, `x` and `y` can be any floating point numbers >= than 320x200.
--asp `w` `h`	|	Override aspect correction; `w` and `h` multiply the width and height of the 3D viewport; both are floating point numbers greater than 0.1.
--win	|		Run in a window.
--fullscreen	|	Run in fullscreen mode.
--nearest	|	No display filtering.
--trilinear	|	Trilinear display filtering.
--nomusic	|	Disable music.
--gmmusic	|	General MIDI music.
--admusic	|	Adlib emulation music.
--nosound	|	Disable sound effects.
--sound		|	Enable sound effects.
--debug		|	Extended graphics debug output. Only for troubleshooting purposes.
--load `s``	|	Immediately load a savegame slot (1-8)
--record `demo` `s` |	Start recording a demo file starting at savegame slot `s`
--play <demo>	|	Play back a demo file
--keepmode	|	(Amiga) Reuse the saved screen mode instead of showing the requester.
--askmode	|	(Amiga) Always show the screen mode requester.
+-h, -help | Print command-line help. |
+-V, -version | Print the program version. |
+-setup | Start in the settings menu. |
+-basedir `dir` | Set the base directory for game data. |
+-userdir `dir` | Set the user directory for save files and settings. |
+-nouserdir | Store save files and settings alongside user data. |
+-1.0, -1.1, -2.0, -2.1, -2, -walken | Skip the launcher and select a game version directly. |
+-res `w` `h` | Override the window resolution. |
+-vres `w` `h` | Override the virtual 2D resolution; Note that while `-res` takes integers, `w` and `h` can be any floating-point numbers >= 320x200. |
+-asp `w` `h` | Override aspect correction; `w` and `h` multiply the width and height of the 3D viewport; both are floating point numbers greater than 0.1. |
+-win | Start in window mode. |
+-fullscreen | Start in fullscreen mode. |
+-nearest | Use nearest-neighbor texture filtering. |
+-trilinear | Use trilinear texture filtering. |
+-stereo | Enable stereoscopic 3D. |
+-nomusic | Disable music. |
+-gmmusic | Use General MIDI music. |
+-admusic | Use Adlib emulation music. |
+-admusicran | Use randomly varied Adlib emulation music. |
+-nosound | Disable sound effects. |
+-sound | Enable sound effects. |
+-skip | Skip the introduction and start a new game. |
+-load `slot` | Immediately load savegame slot 1-8. |
+-record `demo` | Record a compressed demo file. |
+-recordx `demo` | Record an uncompressed (rewindable) demo file. |
+-play `demo` | Play a demo file. |
+-v, -debug | Extended graphics debug output. Only for troubleshooting purposes. |
+-keepmode | (Amiga) Reuse the saved screen mode instead of showing the requester. |
+-askmode | (Amiga) Always show the screen mode requester. |
 
 To activate cheat codes, the last parameter must be either "snausty" (normal
 cheat mode) or "cheaton" (cheat codes use [LSHIFT]-[LCTRL] instead of both
@@ -300,9 +310,9 @@ Unrecognised options are ignored.
 ## Windows
 
 Install Visual Studio 2022 with the "Desktop development with C++" workload and
-CMake 3.26 or later (the CMake that comes with Visual Studio 2022 is recent
-enough). The CMake build needs MSVC. To build with MinGW-w64 instead, see
-"Alternative makefiles" below.
+CMake 3.25 or later (the CMake that comes with Visual Studio 2022 is recent
+enough). MinGW-w64 is also supported with CMake; see
+"Windows with MinGW-w64 (CMake)" below.
 
 Open a terminal and in the project root run these commands:
 
@@ -394,11 +404,22 @@ without it (for example, on a system with no OSS support), pass
 `-DKEN_USE_OSS=OFF` to the first `cmake` command. Adlib emulation is still
 available.
 
+### Linux Docker build
+
+Run the complete Linux release build with Docker Buildx:
+
+```
+./build-linux.sh
+```
+
+This builds Linux amd64, 386, ARMv7, ARM64, and PPC64LE packages. The library
+dependencies are copied with each packaged build.
+
 ## Alternative makefiles
 
 These need only GNU Make, not CMake. Run them from the repository root.
 
-### Linux/UNIX without CMake 3.26 (`Makefile.old`)
+### Linux/UNIX without CMake 3.25 (`Makefile.old`)
 
 For systems whose CMake is too old, this builds with the SDL2, SDL2_image, GLU
 and zlib development packages already on the system (found through
@@ -419,23 +440,32 @@ Run it from the project root so it finds `gamedata`. Options:
 It was tested with GCC 13 and SDL 2.30 on Ubuntu 24.04 and with GCC 5.4 and
 SDL 2.0.4 on Ubuntu 16.04.
 
-### Windows with MinGW-w64 (`Makefile.Win32`)
+### Windows with MinGW-w64 (CMake)
 
-The CMake build for Windows needs Visual Studio. To build with MinGW-w64 instead,
-install a MinGW-w64 toolchain, zlib, and a MinGW build of SDL2 and SDL2_image
-(the "-mingw" development archives from libsdl.org, or your distribution's
-packages). The libraries in `external/` are for Visual Studio and are not used.
-For example, to cross-compile a 32-bit build on Linux:
+MinGW-w64 builds use CMake and the supplied toolchain files. There is no
+`Makefile.Win32`; CMake selects the SDL2 and SDL2_image libraries for the
+target architecture and builds zlib from `external/zlib`.
+
+To cross-compile 64-bit Windows from Linux:
 
 ```
-make -f Makefile.Win32 SDL_PREFIX=/path/to/SDL2/i686-w64-mingw32
+cmake -S . -B build/win64 \
+  -DCMAKE_TOOLCHAIN_FILE="$PWD/TC-mingw-64.cmake" \
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build build/win64 --parallel
 ```
 
-Use `CROSS=x86_64-w64-mingw32-` and the matching `SDL_PREFIX` for a 64-bit build.
-Under MSYS2 use `CROSS=` (empty). The result is `ken.exe`; put the SDL2,
-SDL2_image and zlib DLLs and the `gamedata` folder next to it. This was tested by
-cross-compiling and linking on Ubuntu 24.04, but the result has not yet been run
-on Windows.
+For 32-bit Windows, use the 32-bit toolchain and architecture setting:
+
+```
+cmake -S . -B build/win32 \
+  -DCMAKE_TOOLCHAIN_FILE="$PWD/TC-mingw-32.cmake" \
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build build/win32 --parallel
+```
+
+CMake copies the matching SDL2 runtime DLLs, SDL2_image codec DLLs, game data,
+and supporting files beside `Kens-Labyrinth.exe` in `dist/windows`.
 
 `Makefile.Switch` and `Makefile.Amiga` are the Nintendo Switch and Amiga builds
 described in their own sections.
